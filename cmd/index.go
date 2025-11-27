@@ -76,8 +76,11 @@ or updates an existing one if the path was previously indexed.`,
 			name = filepath.Base(absPath)
 		}
 
-		calculateChecksums, _ := cmd.Flags().GetBool("checksums")
+		disableChecksums, _ := cmd.Flags().GetBool("disable-checksum")
 		force, _ := cmd.Flags().GetBool("force")
+		
+		// Checksums are enabled by default, unless explicitly disabled
+		calculateChecksums := !disableChecksums
 
 		// Generate index ID from path and machine ID
 		indexID := generateIndexID(absPath)
@@ -124,22 +127,57 @@ or updates an existing one if the path was previously indexed.`,
 }
 
 var reindexCmd = &cobra.Command{
-	Use:   "reindex [index-id]",
+	Use:   "reindex [index-id|path]",
 	Short: "Reindex an existing index",
-	Long: `Updates an existing index by scanning for changes, additions, and deletions.`,
+	Long: `Updates an existing index by scanning for changes, additions, and deletions.
+You can specify the index by:
+  - Full index ID
+  - Partial ID (at least 8 characters)
+  - Exact index name
+  - Path to the indexed directory
+
+To find indexes, use 'stormindexer list'.`,
 	Args: cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		indexID := args[0]
+		identifier := args[0]
 
-		index, err := db.GetIndex(indexID)
+		// Try to find index by ID, name, or path
+		index, err := db.FindIndexByNameOrID(identifier)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: Index not found: %s\n", indexID)
-			os.Exit(1)
+			// If not found by ID/name, try as a path
+			absPath, pathErr := filepath.Abs(identifier)
+			if pathErr != nil {
+				fmt.Fprintf(os.Stderr, "Error: Index not found: %s\n", identifier)
+				fmt.Fprintf(os.Stderr, "You can use:\n")
+				fmt.Fprintf(os.Stderr, "  - Full index ID\n")
+				fmt.Fprintf(os.Stderr, "  - Partial ID (at least 8 characters)\n")
+				fmt.Fprintf(os.Stderr, "  - Exact index name\n")
+				fmt.Fprintf(os.Stderr, "  - Path to indexed directory\n")
+				fmt.Fprintf(os.Stderr, "\nUse 'stormindexer list' to see available indexes.\n")
+				os.Exit(1)
+			}
+
+			// Try to find index by path
+			indexID := generateIndexID(absPath)
+			index, err = db.GetIndex(indexID)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error: Index not found for path: %s\n", absPath)
+				fmt.Fprintf(os.Stderr, "You can use:\n")
+				fmt.Fprintf(os.Stderr, "  - Full index ID\n")
+				fmt.Fprintf(os.Stderr, "  - Partial ID (at least 8 characters)\n")
+				fmt.Fprintf(os.Stderr, "  - Exact index name\n")
+				fmt.Fprintf(os.Stderr, "  - Path to indexed directory\n")
+				fmt.Fprintf(os.Stderr, "\nUse 'stormindexer list' to see available indexes.\n")
+				os.Exit(1)
+			}
 		}
 
-		calculateChecksums, _ := cmd.Flags().GetBool("checksums")
+		disableChecksums, _ := cmd.Flags().GetBool("disable-checksum")
+		
+		// Checksums are enabled by default, unless explicitly disabled
+		calculateChecksums := !disableChecksums
 
-		idxr := indexer.NewIndexer(db, indexID, index.RootPath)
+		idxr := indexer.NewIndexer(db, index.ID, index.RootPath)
 		if err := idxr.Reindex(calculateChecksums); err != nil {
 			fmt.Fprintf(os.Stderr, "Error reindexing: %v\n", err)
 			os.Exit(1)
@@ -164,10 +202,10 @@ func init() {
 	// Also support -name as an alias by adding it as a separate flag
 	// Note: Cobra doesn't natively support single-dash multi-character flags,
 	// so users should use --name or -n. But we'll handle -name in the Run function.
-	indexCmd.Flags().BoolP("checksums", "c", false, "Calculate file checksums (slower but enables duplicate detection)")
+	indexCmd.Flags().Bool("disable-checksum", false, "Disable checksum calculation (faster indexing but disables duplicate detection)")
 	indexCmd.Flags().BoolP("force", "f", false, "Force reindex even if index exists")
 
-	reindexCmd.Flags().BoolP("checksums", "c", false, "Calculate file checksums")
+	reindexCmd.Flags().Bool("disable-checksum", false, "Disable checksum calculation")
 
 	rootCmd.AddCommand(indexCmd)
 	rootCmd.AddCommand(reindexCmd)

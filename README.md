@@ -10,7 +10,7 @@ WARNING: This project is in very early development. It requires much more human 
 ## Features
 
 - **Fast File Indexing**: Quickly scan and index large directory structures
-- **Checksum Calculation**: Optional SHA256 checksums for duplicate detection
+- **Checksum Calculation**: SHA256 checksums enabled by default for duplicate detection (can be disabled for faster indexing)
 - **Cross-Machine Sync**: Compare and sync files across different machines and drives
 - **File Synchronization**: Uses rsync under the hood for efficient file copying
 - **Change Detection**: Track file additions, updates, and deletions
@@ -49,11 +49,11 @@ go build -o stormindexer
 Index all files in a directory:
 
 ```bash
-# Basic indexing
+# Basic indexing (checksums enabled by default for duplicate detection)
 ./stormindexer index /path/to/directory
 
-# Index with checksums (slower but enables duplicate detection)
-./stormindexer index /path/to/directory --checksums
+# Disable checksums for faster indexing (disables duplicate detection)
+./stormindexer index /path/to/directory --disable-checksum
 
 # Index with a custom name
 ./stormindexer index /path/to/directory --name "My External Drive"
@@ -147,8 +147,11 @@ Search for files across all indexes with flexible filtering options:
 Update an existing index to reflect changes:
 
 ```bash
+# Reindex with checksums (enabled by default)
 ./stormindexer reindex <name|path>
-./stormindexer reindex <name|path> --checksums
+
+# Reindex without checksums (faster)
+./stormindexer reindex <name|path> --disable-checksum
 ```
 
 ### Remove an Index
@@ -242,11 +245,11 @@ By default, StormIndexer stores its database in `.stormindexer.db` in the curren
 ### Index Multiple External Drives
 
 ```bash
-# Index first drive
-./stormindexer index /Volumes/Drive1 --name "Backup Drive 1" --checksums
+# Index first drive (checksums enabled by default)
+./stormindexer index /Volumes/Drive1 --name "Backup Drive 1"
 
-# Index second drive
-./stormindexer index /Volumes/Drive2 --name "Backup Drive 2" --checksums
+# Index second drive (checksums enabled by default)
+./stormindexer index /Volumes/Drive2 --name "Backup Drive 2"
 
 # Compare them
 ./stormindexer compare <name-1> <name-2>
@@ -255,11 +258,11 @@ By default, StormIndexer stores its database in `.stormindexer.db` in the curren
 ### Sync Files Between Machines
 
 ```bash
-# On machine 1: Index the source directory
-./stormindexer index /home/user/documents --name "Machine1 Documents" --checksums
+# On machine 1: Index the source directory (checksums enabled by default)
+./stormindexer index /home/user/documents --name "Machine1 Documents"
 
-# On machine 2: Index the target directory
-./stormindexer index /home/user/documents --name "Machine2 Documents" --checksums
+# On machine 2: Index the target directory (checksums enabled by default)
+./stormindexer index /home/user/documents --name "Machine2 Documents"
 
 # Copy the database file to machine 2, then compare
 ./stormindexer compare <machine1-name> <machine2-name>
