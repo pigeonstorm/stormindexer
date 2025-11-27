@@ -43,3 +43,8 @@ config.local.yaml
 coverage.html
 .gitignore
 go.sum
+
+# Build artifacts
+build/
+*.dmg
+*.pkg

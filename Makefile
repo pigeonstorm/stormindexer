@@ -1,6 +1,10 @@
-.PHONY: build clean run test test-verbose test-coverage test-race test-package test-models test-database test-indexer test-sync test-config install fmt vet help
+.PHONY: build clean run test test-verbose test-coverage test-race test-package test-models test-database test-indexer test-sync test-config install fmt vet help build-macos build-macos-amd64 build-macos-arm64 build-macos-universal package-macos clean-package
 
 BINARY_NAME=stormindexer
+VERSION?=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+BUILD_DIR=build
+MACOS_DIR=$(BUILD_DIR)/macos
+DMG_NAME=$(BINARY_NAME)-$(VERSION)-macos.dmg
 GO=go
 
 build:
@@ -13,6 +17,11 @@ clean:
 	rm -f *.sqlite3
 	rm -f coverage.out
 	rm -f coverage.html
+
+clean-package:
+	rm -rf $(BUILD_DIR)
+	rm -f *.dmg
+	rm -f *.pkg
 
 run: build
 	./$(BINARY_NAME)
@@ -64,6 +73,47 @@ fmt:
 vet:
 	$(GO) vet ./...
 
+# macOS Build Targets
+build-macos-amd64:
+	@echo "Building macOS Intel (amd64) binary..."
+	@mkdir -p $(MACOS_DIR)/amd64
+	GOOS=darwin GOARCH=amd64 $(GO) build -ldflags="-s -w" -o $(MACOS_DIR)/amd64/$(BINARY_NAME) .
+
+build-macos-arm64:
+	@echo "Building macOS Apple Silicon (arm64) binary..."
+	@mkdir -p $(MACOS_DIR)/arm64
+	GOOS=darwin GOARCH=arm64 $(GO) build -ldflags="-s -w" -o $(MACOS_DIR)/arm64/$(BINARY_NAME) .
+
+build-macos-universal: build-macos-amd64 build-macos-arm64
+	@echo "Creating universal binary..."
+	@mkdir -p $(MACOS_DIR)/universal
+	@lipo -create $(MACOS_DIR)/amd64/$(BINARY_NAME) $(MACOS_DIR)/arm64/$(BINARY_NAME) -output $(MACOS_DIR)/universal/$(BINARY_NAME)
+	@chmod +x $(MACOS_DIR)/universal/$(BINARY_NAME)
+	@echo "Universal binary created: $(MACOS_DIR)/universal/$(BINARY_NAME)"
+
+build-macos: build-macos-universal
+	@echo "macOS build complete!"
+
+# macOS Packaging
+package-macos: build-macos-universal
+	@echo "Creating macOS DMG package..."
+	@mkdir -p $(MACOS_DIR)/dmg/$(BINARY_NAME)
+	@cp $(MACOS_DIR)/universal/$(BINARY_NAME) $(MACOS_DIR)/dmg/$(BINARY_NAME)/
+	@cp README.md $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
+	@cp LICENSE $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
+	@echo "To install: Copy $(BINARY_NAME) to /usr/local/bin or ~/bin" > $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "Example:" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  sudo cp $(BINARY_NAME) /usr/local/bin/" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  # or" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  mkdir -p ~/bin && cp $(BINARY_NAME) ~/bin/" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "Note: Make sure rsync is installed:" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  brew install rsync" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@hdiutil create -volname "$(BINARY_NAME)" -srcfolder $(MACOS_DIR)/dmg/$(BINARY_NAME) -ov -format UDZO $(BUILD_DIR)/$(DMG_NAME)
+	@echo "DMG created: $(BUILD_DIR)/$(DMG_NAME)"
+	@rm -rf $(MACOS_DIR)/dmg
+
 help:
 	@echo "StormIndexer Makefile Commands:"
 	@echo ""
@@ -71,6 +121,13 @@ help:
 	@echo "  make build          - Build the binary"
 	@echo "  make install        - Install the binary"
 	@echo "  make run            - Build and run the binary"
+	@echo ""
+	@echo "macOS Packaging:"
+	@echo "  make build-macos-amd64      - Build macOS Intel binary"
+	@echo "  make build-macos-arm64     - Build macOS Apple Silicon binary"
+	@echo "  make build-macos-universal - Build universal binary (Intel + Apple Silicon)"
+	@echo "  make build-macos           - Build universal macOS binary"
+	@echo "  make package-macos         - Create macOS DMG package"
 	@echo ""
 	@echo "Testing:"
 	@echo "  make test           - Run all tests"
@@ -92,4 +149,5 @@ help:
 	@echo ""
 	@echo "Cleanup:"
 	@echo "  make clean          - Remove build artifacts and databases"
+	@echo "  make clean-package  - Remove packaging artifacts"
 
