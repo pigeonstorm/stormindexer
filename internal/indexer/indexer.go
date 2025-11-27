@@ -29,7 +29,7 @@ func NewIndexer(db *database.DB, indexID, rootPath string) *Indexer {
 // Index scans the root path and indexes all files
 func (idx *Indexer) Index(calculateChecksums bool) error {
 	startTime := time.Now()
-	fmt.Printf("Starting index of: %s\n", idx.rootPath)
+	fmt.Printf("Indexing: %s\n", idx.rootPath)
 
 	// First, count total files for progress bar (with 1 minute timeout)
 	totalFiles := int64(0)
