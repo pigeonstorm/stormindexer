@@ -22,7 +22,10 @@ var rootCmd = &cobra.Command{
 	Short: "A powerful file indexing and syncing tool",
 	Long: `StormIndexer is a tool for indexing files across multiple disks,
 machines, and external drives. It tracks file metadata, calculates checksums,
-and enables synchronization between different locations.`,
+and enables synchronization between different locations.
+
+Version: 0.1.0`,
+	Version: "0.1.0",
 }
 
 func init() {

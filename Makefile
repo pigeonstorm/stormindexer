@@ -1,14 +1,21 @@
 .PHONY: build clean run test test-verbose test-coverage test-race test-package test-models test-database test-indexer test-sync test-config install fmt vet help build-macos build-macos-amd64 build-macos-arm64 build-macos-universal package-macos clean-package
 
 BINARY_NAME=stormindexer
-VERSION?=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+VERSION=0.1.0
 BUILD_DIR=build
 MACOS_DIR=$(BUILD_DIR)/macos
 DMG_NAME=$(BINARY_NAME)-$(VERSION)-macos.dmg
 GO=go
+BUILD_DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
+GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+LDFLAGS=-X github.com/victor/stormindexer/internal/version.Version=$(VERSION) \
+        -X github.com/victor/stormindexer/internal/version.BuildDate=$(BUILD_DATE) \
+        -X github.com/victor/stormindexer/internal/version.GitCommit=$(GIT_COMMIT) \
+        -s -w
 
 build:
-	$(GO) build -o $(BINARY_NAME) .
+	$(GO) build -ldflags="$(LDFLAGS)" -o $(BINARY_NAME) .
+	@chmod +x internal/notify/notify.swift 2>/dev/null || true
 
 clean:
 	rm -f $(BINARY_NAME)
@@ -77,12 +84,12 @@ vet:
 build-macos-amd64:
 	@echo "Building macOS Intel (amd64) binary..."
 	@mkdir -p $(MACOS_DIR)/amd64
-	GOOS=darwin GOARCH=amd64 $(GO) build -ldflags="-s -w" -o $(MACOS_DIR)/amd64/$(BINARY_NAME) .
+	GOOS=darwin GOARCH=amd64 $(GO) build -ldflags="$(LDFLAGS)" -o $(MACOS_DIR)/amd64/$(BINARY_NAME) .
 
 build-macos-arm64:
 	@echo "Building macOS Apple Silicon (arm64) binary..."
 	@mkdir -p $(MACOS_DIR)/arm64
-	GOOS=darwin GOARCH=arm64 $(GO) build -ldflags="-s -w" -o $(MACOS_DIR)/arm64/$(BINARY_NAME) .
+	GOOS=darwin GOARCH=arm64 $(GO) build -ldflags="$(LDFLAGS)" -o $(MACOS_DIR)/arm64/$(BINARY_NAME) .
 
 build-macos-universal: build-macos-amd64 build-macos-arm64
 	@echo "Creating universal binary..."
@@ -96,12 +103,19 @@ build-macos: build-macos-universal
 
 # macOS Packaging
 package-macos: build-macos-universal
-	@echo "Creating macOS DMG package..."
+	@echo "Creating macOS DMG package for version $(VERSION)..."
 	@mkdir -p $(MACOS_DIR)/dmg/$(BINARY_NAME)
 	@cp $(MACOS_DIR)/universal/$(BINARY_NAME) $(MACOS_DIR)/dmg/$(BINARY_NAME)/
 	@cp README.md $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
 	@cp LICENSE $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
-	@echo "To install: Copy $(BINARY_NAME) to /usr/local/bin or ~/bin" > $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@cp logo.svg $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
+	@cp logo-icon.svg $(MACOS_DIR)/dmg/$(BINARY_NAME)/ 2>/dev/null || true
+	@mkdir -p $(MACOS_DIR)/dmg/$(BINARY_NAME)/helpers
+	@cp internal/notify/notify.swift $(MACOS_DIR)/dmg/$(BINARY_NAME)/helpers/ 2>/dev/null || true
+	@chmod +x $(MACOS_DIR)/dmg/$(BINARY_NAME)/helpers/notify.swift 2>/dev/null || true
+	@echo "StormIndexer $(VERSION)" > $(MACOS_DIR)/dmg/$(BINARY_NAME)/VERSION.txt
+	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/VERSION.txt
+	@echo "To install: Copy $(BINARY_NAME) to /usr/local/bin or ~/bin" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
 	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
 	@echo "Example:" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
 	@echo "  sudo cp $(BINARY_NAME) /usr/local/bin/" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
@@ -110,7 +124,11 @@ package-macos: build-macos-universal
 	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
 	@echo "Note: Make sure rsync is installed:" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
 	@echo "  brew install rsync" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
-	@hdiutil create -volname "$(BINARY_NAME)" -srcfolder $(MACOS_DIR)/dmg/$(BINARY_NAME) -ov -format UDZO $(BUILD_DIR)/$(DMG_NAME)
+	@echo "" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "Logo files:" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  - logo.svg: Main logo file" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@echo "  - logo-icon.svg: Icon version for app icons" >> $(MACOS_DIR)/dmg/$(BINARY_NAME)/INSTALL.txt
+	@hdiutil create -volname "$(BINARY_NAME) $(VERSION)" -srcfolder $(MACOS_DIR)/dmg/$(BINARY_NAME) -ov -format UDZO $(BUILD_DIR)/$(DMG_NAME)
 	@echo "DMG created: $(BUILD_DIR)/$(DMG_NAME)"
 	@rm -rf $(MACOS_DIR)/dmg
 

@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/victor/stormindexer/internal/indexer"
 	"github.com/victor/stormindexer/internal/models"
+	"github.com/victor/stormindexer/internal/notify"
 )
 
 var indexCmd = &cobra.Command{
@@ -109,18 +110,28 @@ or updates an existing one if the path was previously indexed.`,
 			}
 		}
 
+		// Track operation start time
+		startTime := time.Now()
+		
+		// Get drive name for notification
+		driveName := getDriveName(absPath)
+
 		// Perform indexing
 		idxr := indexer.NewIndexer(db, indexID, absPath)
-		if err := idxr.Index(calculateChecksums); err != nil {
+		indexStats, err := idxr.Index(calculateChecksums)
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error indexing: %v\n", err)
+			
+			// Send failure notification
+			runtime := time.Since(startTime)
+			notify.SendIndexNotification("Index", false, 0, runtime, driveName, nil, nil)
 			os.Exit(1)
 		}
 
-		// Update index stats
-		if err := db.UpdateIndexStats(indexID); err != nil {
-			fmt.Fprintf(os.Stderr, "Error updating stats: %v\n", err)
-			os.Exit(1)
-		}
+		runtime := time.Since(startTime)
+		
+		// Send success notification with stats
+		notify.SendIndexNotification("Index", true, 0, runtime, driveName, nil, indexStats)
 
 		fmt.Printf("\nIndexing completed successfully!\n")
 	},
@@ -177,11 +188,27 @@ To find indexes, use 'stormindexer list'.`,
 		// Checksums are enabled by default, unless explicitly disabled
 		calculateChecksums := !disableChecksums
 
+		// Track operation start time
+		startTime := time.Now()
+		
+		// Get drive name for notification
+		driveName := getDriveName(index.RootPath)
+
 		idxr := indexer.NewIndexer(db, index.ID, index.RootPath)
-		if err := idxr.Reindex(calculateChecksums); err != nil {
+		reindexStats, err := idxr.Reindex(calculateChecksums)
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error reindexing: %v\n", err)
+			
+			// Send failure notification
+			runtime := time.Since(startTime)
+			notify.SendIndexNotification("Reindex", false, 0, runtime, driveName, nil, nil)
 			os.Exit(1)
 		}
+
+		runtime := time.Since(startTime)
+		
+		// Send success notification with stats
+		notify.SendIndexNotification("Reindex", true, 0, runtime, driveName, reindexStats, nil)
 
 		fmt.Printf("\nReindexing completed successfully!\n")
 	},

@@ -1,5 +1,7 @@
 # StormIndexer
 
+**Version: 0.1.0**
+
 A powerful file indexing and syncing tool written in Go. StormIndexer allows you to index files across multiple disks, machines, and external drives, track file metadata, calculate checksums, and synchronize files using rsync.
 
 For years a dream, now a reality—forged without friction by the quick hand of AI.
@@ -199,6 +201,14 @@ Find duplicate files across all indexes:
 
 ```bash
 ./stormindexer duplicates
+```
+
+### Version Information
+
+Check the version and build information:
+
+```bash
+./stormindexer version
 ```
 
 ### Database Statistics

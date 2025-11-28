@@ -26,8 +26,15 @@ func NewIndexer(db *database.DB, indexID, rootPath string) *Indexer {
 	}
 }
 
+// IndexStats contains statistics from an index operation
+type IndexStats struct {
+	Files       int64
+	Directories int64
+	TotalSize   int64
+}
+
 // Index scans the root path and indexes all files
-func (idx *Indexer) Index(calculateChecksums bool) error {
+func (idx *Indexer) Index(calculateChecksums bool) (*IndexStats, error) {
 	startTime := time.Now()
 	fmt.Printf("Indexing: %s\n", idx.rootPath)
 
@@ -191,30 +198,41 @@ func (idx *Indexer) Index(calculateChecksums bool) error {
 	})
 
 	if err != nil {
-		return fmt.Errorf("walk error: %w", err)
+		return nil, fmt.Errorf("walk error: %w", err)
 	}
 
 	// Update index statistics
 	if err := idx.db.UpdateIndexStats(idx.indexID); err != nil {
-		return fmt.Errorf("failed to update index stats: %w", err)
+		return nil, fmt.Errorf("failed to update index stats: %w", err)
 	}
 
 	elapsed := time.Since(startTime)
 	fmt.Printf("✓ Indexing complete: %d files, %d directories, %s total size (completed in %s)\n",
 		stats.files, stats.directories, formatBytes(stats.size), formatDuration(elapsed))
 
-	return nil
+	return &IndexStats{
+		Files:       stats.files,
+		Directories: stats.directories,
+		TotalSize:   stats.size,
+	}, nil
+}
+
+// ReindexStats contains statistics from a reindex operation
+type ReindexStats struct {
+	Added   int64
+	Updated int64
+	Removed int64
 }
 
 // Reindex updates the index by scanning for changes
-func (idx *Indexer) Reindex(calculateChecksums bool) error {
+func (idx *Indexer) Reindex(calculateChecksums bool) (*ReindexStats, error) {
 	startTime := time.Now()
 	fmt.Printf("Reindexing: %s\n", idx.rootPath)
 
 	// Get existing files from database
 	existingFiles, err := idx.db.ListFiles(idx.indexID)
 	if err != nil {
-		return fmt.Errorf("failed to list existing files: %w", err)
+		return nil, fmt.Errorf("failed to list existing files: %w", err)
 	}
 
 	existingMap := make(map[string]*models.FileEntry)
@@ -363,12 +381,12 @@ func (idx *Indexer) Reindex(calculateChecksums bool) error {
 				fileEntry.Checksum = existing.Checksum
 			}
 
-			if err := idx.db.UpsertFile(fileEntry); err != nil {
-				if bar != nil {
-					bar.Close()
-				}
-				return fmt.Errorf("failed to upsert file %s: %w", path, err)
+		if err := idx.db.UpsertFile(fileEntry); err != nil {
+			if bar != nil {
+				bar.Close()
 			}
+			return fmt.Errorf("failed to upsert file %s: %w", path, err)
+		}
 
 			if exists {
 				stats.updated++
@@ -397,7 +415,7 @@ func (idx *Indexer) Reindex(calculateChecksums bool) error {
 	})
 
 	if err != nil {
-		return fmt.Errorf("walk error: %w", err)
+		return nil, fmt.Errorf("walk error: %w", err)
 	}
 
 	// Remove files that no longer exist
@@ -413,14 +431,18 @@ func (idx *Indexer) Reindex(calculateChecksums bool) error {
 
 	// Update index statistics
 	if err := idx.db.UpdateIndexStats(idx.indexID); err != nil {
-		return fmt.Errorf("failed to update index stats: %w", err)
+		return nil, fmt.Errorf("failed to update index stats: %w", err)
 	}
 
 	elapsed := time.Since(startTime)
 	fmt.Printf("✓ Reindexing complete: %d added, %d updated, %d removed (completed in %s)\n",
 		stats.added, stats.updated, stats.removed, formatDuration(elapsed))
 
-	return nil
+	return &ReindexStats{
+		Added:   stats.added,
+		Updated: stats.updated,
+		Removed: stats.removed,
+	}, nil
 }
 
 func formatBytes(bytes int64) string {

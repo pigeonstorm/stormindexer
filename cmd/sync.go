@@ -3,10 +3,21 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"regexp"
 
 	"github.com/spf13/cobra"
+	json5 "github.com/yosuke-furukawa/json5/encoding/json5"
 	"github.com/victor/stormindexer/internal/sync"
 )
+
+// removeQuotesFromKeys removes quotes from JSON5 keys that are valid identifiers
+func removeQuotesFromKeys(jsonData []byte) []byte {
+	// Pattern to match quoted keys that are valid identifiers: "key":
+	// Valid identifier: starts with letter/underscore, followed by letters/digits/underscore
+	re := regexp.MustCompile(`"([a-zA-Z_][a-zA-Z0-9_]*)"\s*:`)
+	result := re.ReplaceAll(jsonData, []byte("$1:"))
+	return result
+}
 
 var syncCmd = &cobra.Command{
 	Use:   "sync [source-index-id] [target-index-id]",
@@ -126,26 +137,126 @@ var duplicatesCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
+		limit, _ := cmd.Flags().GetInt("limit")
+		save, _ := cmd.Flags().GetBool("save")
+
+		// Prepare data structure for JSON5 output
+		type DuplicateSet struct {
+			Checksum string                   `json:"checksum"`
+			Count    int                      `json:"count"`
+			Files    []map[string]interface{} `json:"files"`
+		}
+
+		type DuplicatesOutput struct {
+			TotalSets int            `json:"total_sets"`
+			Sets      []DuplicateSet `json:"sets"`
+			Limited   bool           `json:"limited,omitempty"`
+			MoreCount int            `json:"more_count,omitempty"`
+		}
+
 		if len(duplicates) == 0 {
-			fmt.Println("No duplicate files found.")
+			msg := "No duplicate files found."
+			fmt.Println(msg)
+			
+			if save {
+				outputFile := "duplicates.json5"
+				output := DuplicatesOutput{
+					TotalSets: 0,
+					Sets:      []DuplicateSet{},
+				}
+				
+				data, err := json5.MarshalIndent(output, "", "  ")
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "Error encoding JSON5: %v\n", err)
+					os.Exit(1)
+				}
+				
+				// Remove quotes from keys that are valid identifiers
+				data = removeQuotesFromKeys(data)
+				
+				if err := os.WriteFile(outputFile, data, 0644); err != nil {
+					fmt.Fprintf(os.Stderr, "Error writing output file: %v\n", err)
+					os.Exit(1)
+				}
+				fmt.Printf("Results saved to %s\n", outputFile)
+			}
 			return
 		}
 
-		fmt.Printf("Found %d sets of duplicate files:\n\n", len(duplicates))
-
+		// Build output structure
+		totalSets := len(duplicates)
+		var sets []DuplicateSet
 		count := 0
+		moreCount := 0
+
 		for checksum, files := range duplicates {
-			if count >= 20 {
-				fmt.Printf("... and %d more duplicate sets\n", len(duplicates)-count)
+			if limit > 0 && count >= limit {
+				moreCount = totalSets - count
 				break
 			}
 
-			fmt.Printf("Checksum: %s... (%d copies)\n", checksum[:12], len(files))
+			fileList := make([]map[string]interface{}, 0, len(files))
 			for _, file := range files {
-				fmt.Printf("  - %s [%s]\n", file.Path, file.IndexID[:12])
+				fileMap := map[string]interface{}{
+					"path":          file.Path,
+					"relative_path":  file.RelativePath,
+					"size":          file.Size,
+					"mod_time":      file.ModTime.Format("2006-01-02T15:04:05Z07:00"),
+					"checksum":       file.Checksum,
+					"index_id":       file.IndexID,
+					"last_scanned":   file.LastScanned.Format("2006-01-02T15:04:05Z07:00"),
+					"is_directory":   file.IsDirectory,
+				}
+				fileList = append(fileList, fileMap)
+			}
+
+			sets = append(sets, DuplicateSet{
+				Checksum: checksum,
+				Count:    len(files),
+				Files:    fileList,
+			})
+			count++
+		}
+
+		output := DuplicatesOutput{
+			TotalSets: totalSets,
+			Sets:      sets,
+		}
+		if limit > 0 && moreCount > 0 {
+			output.Limited = true
+			output.MoreCount = moreCount
+		}
+
+		// Display to stdout
+		fmt.Printf("Found %d sets of duplicate files:\n\n", totalSets)
+		for _, set := range sets {
+			fmt.Printf("Checksum: %s... (%d copies)\n", set.Checksum[:12], set.Count)
+			for _, file := range set.Files {
+				fmt.Printf("  - %s [%s]\n", file["path"], file["index_id"].(string)[:12])
 			}
 			fmt.Println()
-			count++
+		}
+		if moreCount > 0 {
+			fmt.Printf("... and %d more duplicate sets\n", moreCount)
+		}
+
+		// Save to JSON5 file if requested
+		if save {
+			outputFile := "duplicates.json5"
+			data, err := json5.MarshalIndent(output, "", "  ")
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error encoding JSON5: %v\n", err)
+				os.Exit(1)
+			}
+			
+			// Remove quotes from keys that are valid identifiers
+			data = removeQuotesFromKeys(data)
+			
+			if err := os.WriteFile(outputFile, data, 0644); err != nil {
+				fmt.Fprintf(os.Stderr, "Error writing output file: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Printf("Results saved to %s\n", outputFile)
 		}
 	},
 }
@@ -153,6 +264,9 @@ var duplicatesCmd = &cobra.Command{
 func init() {
 	syncCmd.Flags().BoolP("dry-run", "d", false, "Show what would be synced without making changes")
 	syncCmd.Flags().Bool("delete", false, "Delete files in target that don't exist in source (use with caution)")
+
+	duplicatesCmd.Flags().IntP("limit", "l", 0, "Limit the number of duplicate sets to display (0 = no limit)")
+	duplicatesCmd.Flags().Bool("save", false, "Save results to duplicates.json5 file in JSON5 format")
 
 	rootCmd.AddCommand(syncCmd)
 	rootCmd.AddCommand(compareCmd)

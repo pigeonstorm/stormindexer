@@ -71,7 +71,7 @@ func TestIndex_Basic(t *testing.T) {
 	os.WriteFile(testFile3, []byte("content3"), 0644)
 
 	// Index without checksums
-	err := idxr.Index(false)
+	_, err := idxr.Index(false)
 	if err != nil {
 		t.Fatalf("Index failed: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestIndex_WithChecksums(t *testing.T) {
 	os.WriteFile(testFile, content, 0644)
 
 	// Index with checksums
-	err := idxr.Index(true)
+	_, err := idxr.Index(true)
 	if err != nil {
 		t.Fatalf("Index failed: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestIndex_SkipsHiddenFiles(t *testing.T) {
 	normalFile := filepath.Join(testRoot, "normal.txt")
 	os.WriteFile(normalFile, []byte("normal"), 0644)
 
-	err := idxr.Index(false)
+	_, err := idxr.Index(false)
 	if err != nil {
 		t.Fatalf("Index failed: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestReindex_AddNewFile(t *testing.T) {
 	file1 := filepath.Join(testRoot, "file1.txt")
 	os.WriteFile(file1, []byte("content1"), 0644)
 
-	err := idxr.Index(false)
+	_, err := idxr.Index(false)
 	if err != nil {
 		t.Fatalf("Initial index failed: %v", err)
 	}
@@ -181,7 +181,7 @@ func TestReindex_AddNewFile(t *testing.T) {
 	os.WriteFile(file2, []byte("content2"), 0644)
 
 	// Reindex
-	err = idxr.Reindex(false)
+	_, err = idxr.Reindex(false)
 	if err != nil {
 		t.Fatalf("Reindex failed: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestReindex_UpdateFile(t *testing.T) {
 	testFile := filepath.Join(testRoot, "test.txt")
 	os.WriteFile(testFile, []byte("original"), 0644)
 
-	err := idxr.Index(false)
+	_, err := idxr.Index(false)
 	if err != nil {
 		t.Fatalf("Initial index failed: %v", err)
 	}
@@ -213,7 +213,7 @@ func TestReindex_UpdateFile(t *testing.T) {
 	os.WriteFile(testFile, []byte("updated content"), 0644)
 
 	// Reindex
-	err = idxr.Reindex(false)
+	_, err = idxr.Reindex(false)
 	if err != nil {
 		t.Fatalf("Reindex failed: %v", err)
 	}
@@ -237,7 +237,7 @@ func TestReindex_DeleteFile(t *testing.T) {
 	testFile := filepath.Join(testRoot, "test.txt")
 	os.WriteFile(testFile, []byte("content"), 0644)
 
-	err := idxr.Index(false)
+	_, err := idxr.Index(false)
 	if err != nil {
 		t.Fatalf("Initial index failed: %v", err)
 	}
@@ -252,7 +252,7 @@ func TestReindex_DeleteFile(t *testing.T) {
 	os.Remove(testFile)
 
 	// Reindex
-	err = idxr.Reindex(false)
+	_, err = idxr.Reindex(false)
 	if err != nil {
 		t.Fatalf("Reindex failed: %v", err)
 	}
