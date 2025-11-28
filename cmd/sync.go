@@ -3,21 +3,11 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"regexp"
 
 	"github.com/spf13/cobra"
-	json5 "github.com/yosuke-furukawa/json5/encoding/json5"
-	"github.com/victor/stormindexer/internal/sync"
+	"github.com/pigeonstorm/json5"
+	"github.com/pigeonstorm/stormindexer/internal/sync"
 )
-
-// removeQuotesFromKeys removes quotes from JSON5 keys that are valid identifiers
-func removeQuotesFromKeys(jsonData []byte) []byte {
-	// Pattern to match quoted keys that are valid identifiers: "key":
-	// Valid identifier: starts with letter/underscore, followed by letters/digits/underscore
-	re := regexp.MustCompile(`"([a-zA-Z_][a-zA-Z0-9_]*)"\s*:`)
-	result := re.ReplaceAll(jsonData, []byte("$1:"))
-	return result
-}
 
 var syncCmd = &cobra.Command{
 	Use:   "sync [source-index-id] [target-index-id]",
@@ -171,9 +161,6 @@ var duplicatesCmd = &cobra.Command{
 					os.Exit(1)
 				}
 				
-				// Remove quotes from keys that are valid identifiers
-				data = removeQuotesFromKeys(data)
-				
 				if err := os.WriteFile(outputFile, data, 0644); err != nil {
 					fmt.Fprintf(os.Stderr, "Error writing output file: %v\n", err)
 					os.Exit(1)
@@ -248,9 +235,6 @@ var duplicatesCmd = &cobra.Command{
 				fmt.Fprintf(os.Stderr, "Error encoding JSON5: %v\n", err)
 				os.Exit(1)
 			}
-			
-			// Remove quotes from keys that are valid identifiers
-			data = removeQuotesFromKeys(data)
 			
 			if err := os.WriteFile(outputFile, data, 0644); err != nil {
 				fmt.Fprintf(os.Stderr, "Error writing output file: %v\n", err)

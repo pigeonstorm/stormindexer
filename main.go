@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/victor/stormindexer/cmd"
+	"github.com/pigeonstorm/stormindexer/cmd"
 )
 
 func main() {

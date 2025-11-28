@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/victor/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/database"
 )
 
 var findCmd = &cobra.Command{

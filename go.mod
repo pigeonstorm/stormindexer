@@ -1,6 +1,6 @@
-module github.com/victor/stormindexer
+module github.com/pigeonstorm/stormindexer
 
-go 1.22
+go 1.25.2
 
 require (
 	github.com/mattn/go-sqlite3 v1.14.18
@@ -17,6 +17,7 @@ require (
 	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.1.0 // indirect
+	github.com/pigeonstorm/json5 v0.0.0-20251128205500-e7070c1a0941 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/sagikazarmark/locafero v0.4.0 // indirect
 	github.com/sagikazarmark/slog-shim v0.1.0 // indirect

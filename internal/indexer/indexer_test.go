@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/victor/stormindexer/internal/database"
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 func setupTestIndexer(t *testing.T) (*Indexer, *database.DB, string) {

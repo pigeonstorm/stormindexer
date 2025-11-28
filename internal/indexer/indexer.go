@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/schollz/progressbar/v3"
-	"github.com/victor/stormindexer/internal/database"
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 type Indexer struct {

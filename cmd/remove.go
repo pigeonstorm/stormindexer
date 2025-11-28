@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 var removeCmd = &cobra.Command{

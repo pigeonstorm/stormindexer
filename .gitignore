@@ -48,3 +48,5 @@ go.sum
 build/
 *.dmg
 *.pkg
+duplicates.json5
+FIND_COMMAND_PLAN.md

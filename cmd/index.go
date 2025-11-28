@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/victor/stormindexer/internal/indexer"
-	"github.com/victor/stormindexer/internal/models"
-	"github.com/victor/stormindexer/internal/notify"
+	"github.com/pigeonstorm/stormindexer/internal/indexer"
+	"github.com/pigeonstorm/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/notify"
 )
 
 var indexCmd = &cobra.Command{

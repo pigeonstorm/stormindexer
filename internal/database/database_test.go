@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 func setupTestDB(t *testing.T) (*DB, string) {

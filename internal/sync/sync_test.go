@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/victor/stormindexer/internal/database"
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 func setupTestSync(t *testing.T) (*Syncer, *database.DB, string, string) {

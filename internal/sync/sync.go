@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/victor/stormindexer/internal/database"
-	"github.com/victor/stormindexer/internal/models"
+	"github.com/pigeonstorm/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/models"
 )
 
 type SyncResult struct {

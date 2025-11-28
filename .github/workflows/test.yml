@@ -46,7 +46,7 @@ jobs:
 
       - name: Verify version command
         run: |
-          go build -ldflags="-X github.com/victor/stormindexer/internal/version.Version=0.1.0 -X github.com/victor/stormindexer/internal/version.BuildDate=$(date -u +'%Y-%m-%dT%H:%M:%SZ') -X github.com/victor/stormindexer/internal/version.GitCommit=$(git rev-parse --short HEAD)" -o stormindexer .
+          go build -ldflags="-X github.com/pigeonstorm/stormindexer/internal/version.Version=0.1.0 -X github.com/pigeonstorm/stormindexer/internal/version.BuildDate=$(date -u +'%Y-%m-%dT%H:%M:%SZ') -X github.com/pigeonstorm/stormindexer/internal/version.GitCommit=$(git rev-parse --short HEAD)" -o stormindexer .
           ./stormindexer version || true
 
       - name: Generate coverage report

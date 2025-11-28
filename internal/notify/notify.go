@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/victor/stormindexer/internal/indexer"
+	"github.com/pigeonstorm/stormindexer/internal/indexer"
 )
 
 // Notification represents a notification to be sent

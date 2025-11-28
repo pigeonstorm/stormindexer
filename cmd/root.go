@@ -8,9 +8,9 @@ import (
 	"syscall"
 
 	"github.com/spf13/cobra"
-	"github.com/victor/stormindexer/internal/config"
-	"github.com/victor/stormindexer/internal/database"
-	"github.com/victor/stormindexer/internal/lock"
+	"github.com/pigeonstorm/stormindexer/internal/config"
+	"github.com/pigeonstorm/stormindexer/internal/database"
+	"github.com/pigeonstorm/stormindexer/internal/lock"
 )
 
 var cfg *config.Config

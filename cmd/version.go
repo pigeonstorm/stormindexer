@@ -5,7 +5,7 @@ import (
 	"runtime"
 
 	"github.com/spf13/cobra"
-	"github.com/victor/stormindexer/internal/version"
+	"github.com/pigeonstorm/stormindexer/internal/version"
 )
 
 var versionCmd = &cobra.Command{

@@ -8,9 +8,9 @@ DMG_NAME=$(BINARY_NAME)-$(VERSION)-macos.dmg
 GO=go
 BUILD_DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
-LDFLAGS=-X github.com/victor/stormindexer/internal/version.Version=$(VERSION) \
-        -X github.com/victor/stormindexer/internal/version.BuildDate=$(BUILD_DATE) \
-        -X github.com/victor/stormindexer/internal/version.GitCommit=$(GIT_COMMIT) \
+LDFLAGS=-X github.com/pigeonstorm/stormindexer/internal/version.Version=$(VERSION) \
+        -X github.com/pigeonstorm/stormindexer/internal/version.BuildDate=$(BUILD_DATE) \
+        -X github.com/pigeonstorm/stormindexer/internal/version.GitCommit=$(GIT_COMMIT) \
         -s -w
 
 build:
